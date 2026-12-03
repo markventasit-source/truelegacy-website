@@ -20,24 +20,24 @@ const DEFAULT_SOURCE = "succession-tool";
  *
  *   ?type=qr        → "succession-tool-qr"
  *   ?type=event     → "succession-tool-event"
- *   ?utm_source=…   → raw utm_source value
- *   (none)          → default "succession-tool" returned by getLeadSource()
+ *   (any other)     → "succession-tool"  (UTM params go to lead_source_details only)
  */
 export const captureLeadSource = () => {
   if (sessionStorage.getItem(SESSION_KEY)) return;
 
   const params = new URLSearchParams(window.location.search);
-  const type      = params.get("type")?.trim();
-  const utmSource = params.get("utm_source")?.trim();
+  const type = params.get("type")?.trim();
 
+  // Always use succession-tool as the base source.
+  // utm_source is captured separately via captureUtmParams() for lead_source_details.
   if (type) {
     sessionStorage.setItem(SESSION_KEY, `${DEFAULT_SOURCE}-${type}`);
-  } else if (utmSource) {
-    sessionStorage.setItem(SESSION_KEY, utmSource);
+  } else {
+    sessionStorage.setItem(SESSION_KEY, DEFAULT_SOURCE);
   }
 };
 
-/** Returns the captured lead source, falling back to "succession-tool". */
+/** Returns the captured lead source, always a "succession-tool" prefixed value. */
 export const getLeadSource = () =>
   sessionStorage.getItem(SESSION_KEY) || DEFAULT_SOURCE;
 
