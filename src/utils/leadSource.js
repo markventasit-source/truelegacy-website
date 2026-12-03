@@ -1,17 +1,13 @@
 /**
  * Lead-source attribution + succession submission-gate helpers.
  *
- * captureLeadSource() — call once at app entry. Reads ?type= / ?utm_source=
- * from the landing URL and persists to sessionStorage so the value survives
- * client-side navigation.
- *
- * hasSubmittedSuccession() / markSuccessionSubmitted() — gate the
- * "Get Detailed Report" and "Download PDF" buttons behind the WhatsApp lead
- * capture form. Once the user submits name/email/phone the flag is set for
- * the rest of the session so they're never asked again.
+ * captureLeadSource()  — persists ?type= / ?utm_source= for the `source` field.
+ * captureUtmParams()   — persists all four UTM params for `lead_source_details`.
+ * hasSubmittedSuccession() / markSuccessionSubmitted() — gate the report view.
  */
 
 const SESSION_KEY    = "tl_lead_source";
+const UTM_KEY        = "tl_utm_params";
 const SUBMITTED_KEY  = "tl_succession_submitted";
 const DEFAULT_SOURCE = "succession-tool";
 
@@ -47,6 +43,61 @@ export const getLeadSource = () =>
 
 /** Clear the stored source (e.g. on logout). */
 export const clearLeadSource = () => sessionStorage.removeItem(SESSION_KEY);
+
+/* ─── UTM parameter capture ─────────────────────────────────────────────── */
+
+const UTM_FIELDS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"];
+
+/**
+ * Read UTM params from the current URL and persist to sessionStorage.
+ * Only writes on the first call per session that actually finds UTM params —
+ * so navigating away (which drops the params) never overwrites the originals.
+ */
+export const captureUtmParams = () => {
+  if (sessionStorage.getItem(UTM_KEY)) return;
+
+  const params = new URLSearchParams(window.location.search);
+  const captured = {};
+
+  for (const field of UTM_FIELDS) {
+    const value = params.get(field)?.trim();
+    if (value) captured[field] = value;
+  }
+
+  if (Object.keys(captured).length > 0) {
+    sessionStorage.setItem(UTM_KEY, JSON.stringify(captured));
+  }
+};
+
+/**
+ * Returns the stored UTM params as an object, e.g.:
+ *   { utm_source: "google", utm_campaign: "succession_qr" }
+ * Returns null if nothing was captured.
+ */
+export const getUtmParams = () => {
+  try {
+    const raw = sessionStorage.getItem(UTM_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Returns UTM params as a formatted string for `lead_source_details`, e.g.:
+ *   "utm_source=google | utm_campaign=succession_qr | utm_content=hero_btn"
+ * Returns empty string if nothing was captured.
+ */
+export const getUtmParamsString = () => {
+  const utm = getUtmParams();
+  if (!utm) return "";
+  return Object.entries(utm)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(" | ");
+};
+
+/** Clear stored UTM params (e.g. on logout). */
+export const clearUtmParams = () => sessionStorage.removeItem(UTM_KEY);
 
 /* ─── Succession submission gate ────────────────────────────────────────── */
 

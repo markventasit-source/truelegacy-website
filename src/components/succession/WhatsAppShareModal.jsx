@@ -10,7 +10,7 @@ import PhoneInputField from '../../ui/PhoneInputField';
 import '../../styles/dm-sans.css';
 import { hasSubmittedSuccession, markSuccessionSubmitted } from '../../utils/leadSource';
 
-const WhatsAppShareModal = ({ successionId, onClose, preCapturedTreeImage, onSubmitSuccess }) => {
+const WhatsAppShareModal = ({ successionId, onClose, preCapturedTreeImage, onSubmitSuccess, skipTreeCapture = false }) => {
   const { successionData } = useSuccession();
   const [phone, setPhone] = useState('');
   const [formattedPhone, setFormattedPhone] = useState('');
@@ -79,18 +79,21 @@ const WhatsAppShareModal = ({ successionId, onClose, preCapturedTreeImage, onSub
     setIsSubmitting(true);
 
     try {
-      // Use pre-captured tree image first, otherwise generate new one
-      let treeImage;
-      
-      if (preCapturedTreeImage) {
-        console.log('📸 Using pre-captured tree image from tree view');
-        treeImage = preCapturedTreeImage;
-      } else if (successionData?.capturedTreeImage) {
-        console.log('📸 Using pre-captured tree image from succession data');
-        treeImage = successionData.capturedTreeImage;
-      } else {
-        console.log('📸 Generating new tree image');
-        treeImage = await generateTreeBase64();
+      // Skip tree capture when the tree isn't rendered yet (gate modal)
+      let treeImage = null;
+
+      if (!skipTreeCapture) {
+        if (preCapturedTreeImage) {
+          treeImage = preCapturedTreeImage;
+        } else if (successionData?.capturedTreeImage) {
+          treeImage = successionData.capturedTreeImage;
+        } else {
+          try {
+            treeImage = await generateTreeBase64();
+          } catch {
+            // Tree not in DOM yet — proceed without image
+          }
+        }
       }
 
       const payload = {
@@ -104,7 +107,6 @@ const WhatsAppShareModal = ({ successionId, onClose, preCapturedTreeImage, onSub
 
       await sendSuccessionTreeToBackend(payload);
 
-      console.log('✅ WhatsApp API call successful, setting success state');
       markSuccessionSubmitted();
       setIsSuccess(true);
       setPhone('');
@@ -112,18 +114,14 @@ const WhatsAppShareModal = ({ successionId, onClose, preCapturedTreeImage, onSub
       setUserName('');
       setUserEmail('');
       onSubmitSuccess?.();
-      
-      // Close overview drawer automatically
+
       try {
-        console.log('🔐 Closing overview drawer');
         window.dispatchEvent(new CustomEvent("closeDrawers"));
-      } catch (error) {
-        console.log('⚠️ Failed to close drawer:', error);
+      } catch {
+        // no-op
       }
 
-      console.log('⏰ Setting timeout to close modal in 1.2 seconds');
       setTimeout(() => {
-        console.log('🚪 Closing WhatsApp modal');
         onClose();
       }, 1200);
     } catch (error) {

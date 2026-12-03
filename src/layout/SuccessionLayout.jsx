@@ -2,7 +2,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import SuccessionHeader from "../components/succession/SuccessionHeader";
 import SuccessionFooter from "../components/succession/SuccessionFooter";
-import { captureLeadSource } from "../utils/leadSource";
+import { captureLeadSource, captureUtmParams } from "../utils/leadSource";
 
 const SuccessionLayout = () => {
   const location = useLocation();
@@ -15,6 +15,7 @@ const SuccessionLayout = () => {
   // lands directly on a sub-route with the parameter.
   useEffect(() => {
     captureLeadSource();
+    captureUtmParams();
   }, [location]);
 
   return (

@@ -1,6 +1,6 @@
 import axios from "axios";
 import { trackMetaLead } from "./enquiryApi";
-import { getLeadSource } from "../utils/leadSource";
+import { getLeadSource, getUtmParamsString } from "../utils/leadSource";
 
 const CRM_PUBLIC_LEAD_URL =
   import.meta.env.VITE_CRM_PUBLIC_LEAD_URL ||
@@ -49,12 +49,15 @@ export const saveSuccessionLeadToCrm = async ({
   successionId,
   pdfUrl,
 }) => {
+  const utmDetails = getUtmParamsString();
+
   const payload = {
     data: {
       name: name.trim(),
       email: email.trim().toLowerCase(),
       phone: phone.trim(),
       source: getLeadSource(),
+      ...(utmDetails ? { lead_source_details: utmDetails } : {}),
       survey_data: buildSuccessionSurveyData(successionData, successionId, pdfUrl),
     },
   };

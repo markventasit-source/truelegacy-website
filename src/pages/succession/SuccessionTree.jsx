@@ -1602,6 +1602,7 @@ export default function SuccessionTree() {
           {showModal && (
             <WhatsAppShareModal
               successionId={successionData?.survey?.id}
+              skipTreeCapture
               onClose={() => {
                 // Only allow close after submission
                 if (hasSubmittedSuccession()) {

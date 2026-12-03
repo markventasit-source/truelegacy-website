@@ -4,7 +4,7 @@ import Navbar from "../components/Navbar";
 import WhatsAppFloat from "../components/WhatsAppFloat";
 import CookieConsent from "../components/CookieConsent";
 import { usePageMeta } from "../seo/usePageMeta";
-import { captureLeadSource } from "../utils/leadSource";
+import { captureLeadSource, captureUtmParams } from "../utils/leadSource";
 
 const Footer = lazy(() => import("../components/Footer"));
 
@@ -61,6 +61,7 @@ const RootLayout = () => {
   // Capture ?type= / ?utm_source= from the landing URL once per session
   useEffect(() => {
     captureLeadSource();
+    captureUtmParams();
   }, []);
   const isServicesPage = location.pathname.startsWith("/services");
   const isSuccessionFlow =
