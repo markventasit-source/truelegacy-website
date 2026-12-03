@@ -11,6 +11,7 @@ import ReactFlow, {
 } from "reactflow";
 import "reactflow/dist/style.css";
 import { useSuccession } from "../../context/SuccessionContext";
+import { hasSubmittedSuccession } from "../../utils/leadSource";
 import overviewIcon from "../../assets/img/succession/Vector (2).png";
 import maleImg from "../../assets/img/succession/you_male.png";
 import femaleImg from "../../assets/img/succession/you_female.png";
@@ -1582,6 +1583,40 @@ const SuccessionTreeFlow = () => {
  *  EXPORT WRAPPED PROVIDER
  * --------------------------*/
 export default function SuccessionTree() {
+  const { successionData } = useSuccession();
+  const [submitted, setSubmitted] = useState(() => hasSubmittedSuccession());
+  const [showModal, setShowModal] = useState(() => !hasSubmittedSuccession());
+
+  // Once submitted, hide the gate modal and show the tree
+  const handleSubmitSuccess = useCallback(() => {
+    setSubmitted(true);
+    setShowModal(false);
+  }, []);
+
+  // If not yet submitted, show the lead capture modal fullscreen
+  // (user cannot dismiss it — no onClose that lets them through)
+  if (!submitted) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#F6FFFF]">
+        <Suspense fallback={null}>
+          {showModal && (
+            <WhatsAppShareModal
+              successionId={successionData?.survey?.id}
+              onClose={() => {
+                // Only allow close after submission
+                if (hasSubmittedSuccession()) {
+                  setSubmitted(true);
+                  setShowModal(false);
+                }
+              }}
+              onSubmitSuccess={handleSubmitSuccess}
+            />
+          )}
+        </Suspense>
+      </div>
+    );
+  }
+
   return (
     <ReactFlowProvider>
       <SuccessionTreeFlow />
