@@ -6,6 +6,7 @@ import logo from "../../assets/img/succession/Truelegacy Logo (Green) 1.png";
 import whatsappIcon from "../../assets/img/succession/logos_whatsapp-icon.svg";
 import { useNavigate } from "react-router-dom";
 import { useSuccession } from "../../context/SuccessionContext";
+import { hasSubmittedSuccession } from "../../utils/leadSource";
 
 const WhatsAppShareModal = lazy(() => import("./WhatsAppShareModal"));
 
@@ -14,6 +15,8 @@ const SuccessionHeader = () => {
   const [showLogoutPopup, setShowLogoutPopup] = useState(false);
   const [showHomePopup, setShowHomePopup] = useState(false);
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
+  // Track whether the lead form has been submitted so buttons update instantly
+  const [submitted, setSubmitted] = useState(() => hasSubmittedSuccession());
   const navigate = useNavigate();
   const { successionData, clearSuccessionData } = useSuccession();
   const showSaveBtn = successionData?.temporary_user?.is_logged_in === false;
@@ -265,6 +268,7 @@ const SuccessionHeader = () => {
         <WhatsAppShareModal
           successionId={successionData?.survey?.id}
           onClose={() => setShowWhatsAppModal(false)}
+          onSubmitSuccess={() => setSubmitted(true)}
         />
       )}
     </>

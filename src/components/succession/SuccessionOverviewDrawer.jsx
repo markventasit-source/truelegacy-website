@@ -5,7 +5,9 @@ import { PieChart, Pie, Cell, Tooltip } from "recharts";
 import { useSuccession } from "../../context/SuccessionContext";
 import { getMemberImage } from "../../utils/getMemberImage";
 import { generateSuccessionPDF } from "../../utils/generateSuccessionPDF";
+import { hasSubmittedSuccession } from "../../utils/leadSource";
 const RequestDialog = lazy(() => import("../home/RequestDialog"));
+const WhatsAppShareModal = lazy(() => import("./WhatsAppShareModal"));
 
 const relationshipColors = {
   spouse: "#D3222B", // Red
@@ -22,6 +24,9 @@ const SuccessionOverviewDrawer = ({ open, onClose }) => {
   const { successionData } = useSuccession();
   const [isDownloading, setIsDownloading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [showLeadModal, setShowLeadModal] = useState(false);
+  // Mirror sessionStorage so the button re-renders after submission
+  const [submitted, setSubmitted] = useState(() => hasSubmittedSuccession());
 
   // Function to handle opening the add member drawer
   const handleAddMember = () => {
@@ -314,7 +319,13 @@ const SuccessionOverviewDrawer = ({ open, onClose }) => {
               )
             }
             className="w-full"
-            onClick={handleDownloadPDF}
+            onClick={() => {
+              if (!submitted) {
+                setShowLeadModal(true);
+              } else {
+                handleDownloadPDF();
+              }
+            }}
             disabled={isDownloading}
           />
           <StyledButton
@@ -346,6 +357,21 @@ const SuccessionOverviewDrawer = ({ open, onClose }) => {
             title="Book Expert Consultation"
             schedule={true}
             request={false}
+          />
+        )}
+      </Suspense>
+
+      <Suspense fallback={null}>
+        {showLeadModal && (
+          <WhatsAppShareModal
+            successionId={successionData?.survey?.id}
+            onClose={() => setShowLeadModal(false)}
+            onSubmitSuccess={() => {
+              setSubmitted(true);
+              setShowLeadModal(false);
+              // Proceed to download after form is submitted
+              handleDownloadPDF();
+            }}
           />
         )}
       </Suspense>

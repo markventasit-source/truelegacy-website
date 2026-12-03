@@ -8,15 +8,17 @@ import { useSuccession } from '../../context/SuccessionContext';
 import StyledButton from '../../ui/StyledButton';
 import PhoneInputField from '../../ui/PhoneInputField';
 import '../../styles/dm-sans.css';
+import { hasSubmittedSuccession, markSuccessionSubmitted } from '../../utils/leadSource';
 
-const WhatsAppShareModal = ({ successionId, onClose, preCapturedTreeImage }) => {
+const WhatsAppShareModal = ({ successionId, onClose, preCapturedTreeImage, onSubmitSuccess }) => {
   const { successionData } = useSuccession();
   const [phone, setPhone] = useState('');
   const [formattedPhone, setFormattedPhone] = useState('');
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+  // If already submitted before, start in success state so the modal closes fast
+  const [isSuccess, setIsSuccess] = useState(() => hasSubmittedSuccession());
 
   // Close overview drawer when modal opens
   useEffect(() => {
@@ -25,6 +27,15 @@ const WhatsAppShareModal = ({ successionId, onClose, preCapturedTreeImage }) => 
     } catch {
       // no-op if event fails
     }
+  }, []);
+
+  // If already submitted, skip the form entirely and close immediately
+  useEffect(() => {
+    if (hasSubmittedSuccession()) {
+      onSubmitSuccess?.();
+      onClose();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const validateEmail = (email) => {
@@ -94,11 +105,13 @@ const WhatsAppShareModal = ({ successionId, onClose, preCapturedTreeImage }) => 
       await sendSuccessionTreeToBackend(payload);
 
       console.log('✅ WhatsApp API call successful, setting success state');
+      markSuccessionSubmitted();
       setIsSuccess(true);
       setPhone('');
       setFormattedPhone('');
       setUserName('');
       setUserEmail('');
+      onSubmitSuccess?.();
       
       // Close overview drawer automatically
       try {

@@ -1,71 +1,63 @@
 /**
- * Lead-source attribution helpers.
+ * Lead-source attribution + succession submission-gate helpers.
  *
- * On page load, call `captureLeadSource()` once. It reads known query params
- * from the URL and writes them to sessionStorage so they survive client-side
- * navigation. Use `getLeadSource()` anywhere to retrieve the stored value.
+ * captureLeadSource() — call once at app entry. Reads ?type= / ?utm_source=
+ * from the landing URL and persists to sessionStorage so the value survives
+ * client-side navigation.
  *
- * Supported query params (first non-empty one wins, checked in order):
- *   ?type=qr        → "succession-tool-qr"
- *   ?type=event     → "succession-tool-event"
- *   ?type=<custom>  → "succession-tool-<custom>"
- *   ?utm_source=…   → raw utm_source value
- *   (none)          → "succession-tool"  (default)
+ * hasSubmittedSuccession() / markSuccessionSubmitted() — gate the
+ * "Get Detailed Report" and "Download PDF" buttons behind the WhatsApp lead
+ * capture form. Once the user submits name/email/phone the flag is set for
+ * the rest of the session so they're never asked again.
  */
 
-const SESSION_KEY = "tl_lead_source";
+const SESSION_KEY    = "tl_lead_source";
+const SUBMITTED_KEY  = "tl_succession_submitted";
 const DEFAULT_SOURCE = "succession-tool";
 
+/* ─── Lead source capture ───────────────────────────────────────────────── */
+
 /**
- * Read the URL and persist the lead source to sessionStorage.
- * Call once at app entry (e.g. inside RootLayout or main.jsx).
- * Only writes if a recognized param is present, so subsequent
- * navigations won't overwrite the original attribution.
+ * Read the landing URL and persist the lead source to sessionStorage.
+ * Call once at app entry (RootLayout + SuccessionLayout).
+ * Does nothing if a source was already captured in this session.
+ *
+ *   ?type=qr        → "succession-tool-qr"
+ *   ?type=event     → "succession-tool-event"
+ *   ?utm_source=…   → raw utm_source value
+ *   (none)          → default "succession-tool" returned by getLeadSource()
  */
 export const captureLeadSource = () => {
-  const params = new URLSearchParams(window.location.search);
-  const type = params.get("type")?.trim();
-  const utmSource = params.get("utm_source")?.trim();
-  
-  // Check if we already have a stored source
-  const existingSource = sessionStorage.getItem(SESSION_KEY);
-  
-  // Debug logging
-  console.log('🔍 Lead Source Capture:', {
-    currentUrl: window.location.href,
-    typeParam: type,
-    utmSourceParam: utmSource,
-    existingSource: existingSource,
-  });
+  if (sessionStorage.getItem(SESSION_KEY)) return;
 
-  // Don't overwrite if we already captured in this session
-  if (existingSource) {
-    console.log('✅ Using existing lead source:', existingSource);
-    return;
-  }
+  const params = new URLSearchParams(window.location.search);
+  const type      = params.get("type")?.trim();
+  const utmSource = params.get("utm_source")?.trim();
 
   if (type) {
-    // e.g. ?type=qr  →  "succession-tool-qr"
-    const leadSource = `${DEFAULT_SOURCE}-${type}`;
-    sessionStorage.setItem(SESSION_KEY, leadSource);
-    console.log('✅ Captured lead source from type param:', leadSource);
+    sessionStorage.setItem(SESSION_KEY, `${DEFAULT_SOURCE}-${type}`);
   } else if (utmSource) {
     sessionStorage.setItem(SESSION_KEY, utmSource);
-    console.log('✅ Captured lead source from utm_source:', utmSource);
-  } else {
-    console.log('⚠️ No type or utm_source parameter found, will use default on getLeadSource()');
   }
 };
 
-/**
- * Returns the lead source string to pass to the CRM.
- * Falls back to "succession-tool" when nothing was captured.
- */
+/** Returns the captured lead source, falling back to "succession-tool". */
 export const getLeadSource = () =>
   sessionStorage.getItem(SESSION_KEY) || DEFAULT_SOURCE;
 
-/**
- * Clear the stored source (e.g. after a successful lead submission,
- * so a second visit in the same tab starts fresh).
- */
+/** Clear the stored source (e.g. on logout). */
 export const clearLeadSource = () => sessionStorage.removeItem(SESSION_KEY);
+
+/* ─── Succession submission gate ────────────────────────────────────────── */
+
+/** Returns true if the user has already submitted the lead capture form. */
+export const hasSubmittedSuccession = () =>
+  sessionStorage.getItem(SUBMITTED_KEY) === "1";
+
+/** Call this after a successful WhatsApp modal submission. */
+export const markSuccessionSubmitted = () =>
+  sessionStorage.setItem(SUBMITTED_KEY, "1");
+
+/** Clear submission flag (e.g. on logout / data clear). */
+export const clearSuccessionSubmitted = () =>
+  sessionStorage.removeItem(SUBMITTED_KEY);
