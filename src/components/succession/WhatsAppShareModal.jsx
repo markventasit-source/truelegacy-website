@@ -158,10 +158,10 @@ const WhatsAppShareModal = ({ successionId, onClose, preCapturedTreeImage, onSub
         <div className="pt-6 px-2 pb-2">
           <div className="mb-2 pl-2 md:pl-0 md:ml-4">
             <p className="hidden md:block md:text-[18px] md:font-bold md:leading-[120%] md:tracking-normal font-[DM_Sans] text-gray-800">
-              Do you want to know why your result came <br />this way?
+              Get your detailed succession report
             </p>
             <p className="md:hidden text-[16px] font-medium leading-[120%] tracking-[-0.54px] font-[DM_Sans] text-gray-800 align-middle">
-              Do you want to know why your<br />result came this way?
+              Get your detailed succession report
             </p>
           </div>
         </div>
